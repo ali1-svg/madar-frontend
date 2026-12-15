@@ -1,0 +1,10 @@
+﻿# railway.toml - Frontend Service Configuration
+[build]
+builder = "nixpacks"
+
+[deploy]
+startCommand = "node .next/standalone/server.js"
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 5
+healthcheckPath = "/api/health"
+healthcheckTimeout = 30

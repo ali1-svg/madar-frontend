@@ -1,0 +1,67 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import ProductCard from "../components/products/ProductCard";
+import type { Product } from "../components/products/types";
+
+export default function SearchClient() {
+  const searchParams = useSearchParams();
+  const q = searchParams.get("q") || "";
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!q) return;
+    let active: AbortController | undefined;
+    const load = async (initial: boolean) => {
+      active?.abort();
+      const controller = new AbortController();
+      active = controller;
+      if (initial) setLoading(true);
+      try {
+        const res = await fetch(`/api/products?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        if (!res.ok) throw new Error("Search unavailable");
+        const data = await res.json();
+        if (!controller.signal.aborted && Array.isArray(data)) setProducts(data);
+      } catch {
+        if (initial && !controller.signal.aborted) setProducts([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    const update = () => void load(false);
+    void load(true);
+    window.addEventListener("catalog-updated", update);
+    return () => {
+      active?.abort();
+      window.removeEventListener("catalog-updated", update);
+    };
+  }, [q]);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8" dir="rtl">
+      <h1 className="text-xl font-bold text-gray-800 mb-6">
+        نتائج البحث عن: <span className="text-purple-700">{q}</span>
+      </h1>
+
+      {loading && (
+        <div className="flex justify-center py-20">
+          <div className="w-10 h-10 border-4 border-purple-700 border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
+
+      {!loading && products.length === 0 && q && (
+        <p className="text-center text-gray-500 py-20">لا توجد منتجات تطابق بحثك</p>
+      )}
+
+      {!loading && products.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          {products.map((p) => (
+            <ProductCard key={p._id} product={p} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
