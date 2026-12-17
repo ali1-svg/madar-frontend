@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  cacheMaxMemorySize: 16 * 1024 * 1024,
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
   outputFileTracingRoot: path.join(__dirname),

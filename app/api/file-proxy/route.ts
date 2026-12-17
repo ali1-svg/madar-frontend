@@ -46,6 +46,40 @@ function detectMimeType(buffer: Uint8Array, url: string): { mimeType: string; is
   return { mimeType: "application/pdf", isPdf: true, isImage: false, ext: "pdf" };
 }
 
+// The longest supported signature is 12 bytes. Replay the chunks used for
+// detection and read the remainder only when the downstream consumer asks.
+async function inspectStream(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader();
+  const prefix = new Uint8Array(12);
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (size < prefix.length) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value.byteLength) continue;
+    chunks.push(value);
+    const part = value.subarray(0, prefix.length - size);
+    prefix.set(part, size);
+    size += part.length;
+  }
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const chunk = chunks.shift();
+      if (chunk) {
+        controller.enqueue(chunk);
+        return;
+      }
+      const { done, value } = await reader.read();
+      if (done) controller.close();
+      else controller.enqueue(value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
+  return { stream, signature: prefix.subarray(0, size) };
+}
+
 export async function GET(req: NextRequest) {
   const url = req.nextUrl.searchParams.get("url");
   if (!url) return new NextResponse("missing url", { status: 400 });
@@ -75,15 +109,17 @@ export async function GET(req: NextRequest) {
     .replace(/\/fl_attachment\//, "/");
 
   try {
-    const upstreamRes = await fetch(cleanUrl);
+    const upstreamRes = await fetch(cleanUrl, { cache: "no-store", signal: req.signal });
 
     if (!upstreamRes.ok) {
+      await upstreamRes.body?.cancel().catch(() => {});
       return new NextResponse(`Failed to fetch file: ${upstreamRes.statusText}`, { status: upstreamRes.status });
     }
 
-    const arrayBuffer = await upstreamRes.arrayBuffer();
-    const buffer = new Uint8Array(arrayBuffer);
-    const { mimeType, ext } = detectMimeType(buffer, url);
+    const { stream, signature } = upstreamRes.body
+      ? await inspectStream(upstreamRes.body)
+      : { stream: null, signature: new Uint8Array() };
+    const { mimeType, ext } = detectMimeType(signature, url);
 
     const headers = new Headers();
     headers.set("Content-Type", mimeType);
@@ -91,9 +127,11 @@ export async function GET(req: NextRequest) {
     headers.set("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Accept-Ranges", "bytes");
-    headers.set("Content-Length", arrayBuffer.byteLength.toString());
+    const length = upstreamRes.headers.get("content-length");
+    // fetch decompresses encoded bodies, so their original length may be wrong.
+    if (length && !upstreamRes.headers.has("content-encoding")) headers.set("Content-Length", length);
 
-    return new NextResponse(arrayBuffer, {
+    return new NextResponse(stream, {
       status: 200,
       headers,
     });

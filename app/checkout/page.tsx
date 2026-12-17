@@ -179,7 +179,7 @@ export default function CheckoutPage() {
           downPayment: total >= 1000 ? (customer_store?.downPayment ?? 0) : 0,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.status === 429) {
         recordAttempt();
         setGeneralError("لقد تجاوزت الحد المسموح به من المحاولات مؤقتاً، يرجى الانتظار بضع دقائق والمحاولة مجدداً.");
@@ -188,8 +188,7 @@ export default function CheckoutPage() {
         return;
       }
       if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        setGeneralError(errJson?.error || "حدث خطأ أثناء معالجة الطلب، يرجى مراجعة البيانات.");
+        setGeneralError(data?.error || "حدث خطأ أثناء معالجة الطلب، يرجى مراجعة البيانات.");
         submittingRef.current = false;
         setLoading(false);
         return;

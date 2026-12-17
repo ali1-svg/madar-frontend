@@ -60,44 +60,27 @@ function parseStorage(s?: string, name?: string): number {
 }
 
 export function sortProducts(products: Product[]): Product[] {
-  return [...products].sort((a, b) => {
-    // أولوية خاصة لمنتجات PlayStation المحددة
-    const isPriorityA = isPlayStationPriority(a);
-    const isPriorityB = isPlayStationPriority(b);
-    
-    if (isPriorityA && !isPriorityB) return -1;
-    if (!isPriorityA && isPriorityB) return 1;
-    
-    // إذا كلاهما له أولوية، رتب PS5 Pro قبل PS5 Slim
-    if (isPriorityA && isPriorityB) {
-      const isProA = a.name?.includes("برو") || a.name?.includes("Pro");
-      const isProB = b.name?.includes("برو") || b.name?.includes("Pro");
-      if (isProA && !isProB) return -1;
-      if (!isProA && isProB) return 1;
-    }
-    
-    // الباقي حسب السعر من الأقل للأعلى
-    const priceA = (a.salePrice && a.salePrice > 0 ? a.salePrice : a.originalPrice) ?? a.price ?? 0;
-    const priceB = (b.salePrice && b.salePrice > 0 ? b.salePrice : b.originalPrice) ?? b.price ?? 0;
-
-    // إذا كان السعر 0 أو غير محدد، يوضع في النهاية
-    if (priceA > 0 && priceB <= 0) return -1;
-    if (priceA <= 0 && priceB > 0) return 1;
-
-    if (priceA !== priceB) {
-      return priceA - priceB;
-    }
-
-    // إذا تساوى السعر، ترتيب حسب السعة التخزينية (من الأقل للأعلى)
-    const storageA = parseStorage(a.storage, a.name);
-    const storageB = parseStorage(b.storage, b.name);
-    if (storageA !== storageB) {
-      return storageA - storageB;
-    }
-
-    // ثم حسب أولوية اللون
-    return colorPriority(a.color, a.name) - colorPriority(b.color, b.name);
-  });
+  // Compute each key once, preserving the original order for complete ties.
+  return products.map((product) => {
+    const priority = isPlayStationPriority(product)
+      ? (product.name?.includes("برو") || product.name?.includes("Pro") ? 0 : 1)
+      : 2;
+    const price = (product.salePrice && product.salePrice > 0
+      ? product.salePrice
+      : product.originalPrice) ?? product.price ?? 0;
+    return {
+      product, priority, price,
+      storage: parseStorage(product.storage, product.name),
+      color: colorPriority(product.color, product.name),
+    };
+  }).sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    if (a.price > 0 && b.price <= 0) return -1;
+    if (a.price <= 0 && b.price > 0) return 1;
+    if (a.price !== b.price) return a.price - b.price;
+    if (a.storage !== b.storage) return a.storage - b.storage;
+    return a.color - b.color;
+  }).map(({ product }) => product);
 }
 
 function isPlayStationPriority(product: Product): boolean {

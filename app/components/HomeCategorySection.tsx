@@ -12,6 +12,8 @@ const AUTO_PLAY_MS = 5000;
 function CategoryBannerSlider({ images }: { images: string[] }) {
   const [current, setCurrent] = useState(0);
   const [ratios, setRatios] = useState<Record<string, number>>({});
+  const container = useRef<HTMLDivElement>(null);
+  const visible = useRef(false);
   const touchStart = useRef(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -22,19 +24,34 @@ function CategoryBannerSlider({ images }: { images: string[] }) {
 
   const resetTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (images.length <= 1) return;
+    if (images.length <= 1 || !visible.current || document.hidden) return;
     timerRef.current = setInterval(() => setCurrent((c) => (c + 1) % images.length), AUTO_PLAY_MS);
   }, [images.length]);
 
   useEffect(() => {
+    const element = container.current;
+    if (!element || images.length <= 1) return;
+    const observer = typeof IntersectionObserver === "undefined" ? null
+      : new IntersectionObserver(([entry]) => {
+          visible.current = entry.isIntersecting;
+          resetTimer();
+        });
+    visible.current = !observer;
+    observer?.observe(element);
+    document.addEventListener("visibilitychange", resetTimer);
     resetTimer();
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [resetTimer]);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", resetTimer);
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [images.length, resetTimer]);
 
   const handleGoTo = (i: number) => { goTo(i); resetTimer(); };
 
   return (
     <div
+      ref={container}
       className="relative w-full overflow-hidden rounded-2xl sm:rounded-3xl group"
       style={{ boxShadow: "0 8px 40px rgba(37,99,235,0.15), 0 0 0 1px rgba(37,99,235,0.08)" }}
       onTouchStart={(e) => { touchStart.current = e.touches[0].clientX; }}
@@ -64,7 +81,7 @@ function CategoryBannerSlider({ images }: { images: string[] }) {
                   setRatios((previous) => previous[src] === ratio ? previous : { ...previous, [src]: ratio });
                 }
               }}
-              priority={i === 0}
+              loading="lazy"
               unoptimized
             />
           </div>
