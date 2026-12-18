@@ -13,7 +13,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }));
     const data = await res.json();
     if (res.ok) {
-      try { revalidateTag("reviews"); } catch {}
+      revalidateTag("reviews");
     }
     return NextResponse.json(data, { status: res.status });
   } catch {
@@ -27,7 +27,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const res = await fetch(`${getBackend()}/api/admin/reviews/${id}`, forwardCookies(req, { method: "DELETE" }));
     const data = await res.json();
     if (res.ok) {
-      try { revalidateTag("reviews"); } catch {}
+      revalidateTag("reviews");
     }
     return NextResponse.json(data, { status: res.status });
   } catch {

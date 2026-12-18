@@ -8,7 +8,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const res = await fetch(`${getBackend()}/api/admin/reviews/${id}/toggle`, forwardCookies(req, { method: "PATCH" }));
     const data = await res.json();
     if (res.ok) {
-      try { revalidateTag("reviews"); } catch {}
+      revalidateTag("reviews");
     }
     return NextResponse.json(data, { status: res.status });
   } catch {

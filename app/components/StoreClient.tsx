@@ -1,112 +1,20 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useProductPage } from "../lib/useProductPage";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import ProductCard from "./products/ProductCard";
 import type { Product } from "./products/types";
 
-type Category = { name: string; count: number; image: string; href: string };
-
 interface Props {
-  products: Product[];
-  categories: Category[];
+  initial: Product[];
+  ids: string[];
+  filters: {name:string;indices:number[];count:number;image:string}[];
+  brands: [string,string][];
 }
-
 const ALL = "الكل";
 
-// ترتيب الأقسام الرئيسية حسب الناف بار — كل ما كان الرقم أصغر كان الأولوية أعلى
-const CATEGORY_ORDER: string[] = [
-  // ── آيفون 18 ──
-  "ابل ايفون 18 برو ماكس",
-  "ابل ايفون 18 برو",
-  "ابل ايفون 18",
-  // ── آيفون 17 ──
-  "أبل آيفون 17 برو ماكس",
-  "ابل ايفون 17 برو ماكس",
-  "أبل آيفون 17 برو",
-  "ابل ايفون 17 برو",
-  "أبل آيفون 17 اير",
-  "ابل ايفون 17 اير",
-  "أبل آيفون 17",
-  "ابل ايفون 17",
-  // ── آيفون 16 ──
-  "ابل ايفون 16 برو ماكس",
-  "ابل ايفون 16 برو",
-  "ابل ايفون 16 بلس",
-  "ابل ايفون 16",
-  // ── آيفون 15 ──
-  "ابل ايفون 15 برو ماكس",
-  "ابل ايفون 15 برو",
-  "ابل ايفون 15 بلس",
-  "ابل ايفون 15",
-  // ── آيفون 14 ──
-  "ابل ايفون 14 برو ماكس",
-  "ابل ايفون 14 برو",
-  "ابل ايفون 14 بلس",
-  "ابل ايفون 14",
-  // ── آيفون 13 ──
-  "ابل ايفون 13 برو ماكس",
-  "ابل ايفون 13 برو",
-  // ── سامسونج ──
-  "سامسونج جالاكسي S26",
-  "سامسونج جالاكسي S25",
-  "سامسونج جالاكسي S24",
-  "سامسونج جالاكسي S23",
-  "سامسونج جلاكسي S23 الترا",
-  "سامسونج جالاكسي S22",
-  // ── باقي الأقسام ──
-  "ساعات ابل",
-  "ساعات أبل",
-  "ساعات ذكية",
-  "الساعات الذكية",
-  "سماعات ابل",
-  "سماعات أبل",
-  "أجهزة صوت و سماعات",
-  "أجهزة صوت وسماعات",
-  "أجهزة بلاي ستيشن",
-  "بلاي ستيشن",
-  "لابتوبات وشاشات",
-  "لابتوبات",
-  "الاجهزة اللوحية ايبادات",
-  "الأجهزة اللوحية",
-  "بطاريات متنقلة وكيابل",
-  "بطاريات متنقله",
-  "ملحقات",
-  "ألعاب الفيديو",
-  "العاب",
-];
-
-function getCategoryPriority(cat?: string): number {
-  if (!cat) return 9999;
-  const idx = CATEGORY_ORDER.findIndex(
-    (c) => c.trim().toLowerCase() === cat.trim().toLowerCase()
-  );
-  return idx === -1 ? 9000 : idx;
-}
-
-function extractModelNumber(p: Product): number {
-  const src = `${p.name ?? ""} ${p.category ?? ""}`;
-  const nums = (src.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0 && n < 100);
-  return nums.length ? Math.max(...nums) : 0;
-}
-
-function sortByNewest(arr: Product[]): Product[] {
-  return [...arr].sort((a, b) => {
-    // أولاً: ترتيب القسم
-    const catDiff = getCategoryPriority(a.category) - getCategoryPriority(b.category);
-    if (catDiff !== 0) return catDiff;
-    // ثانياً: داخل نفس القسم — رقم الموديل تنازلي
-    const modelDiff = extractModelNumber(b) - extractModelNumber(a);
-    if (modelDiff !== 0) return modelDiff;
-    // ثالثاً: السعر تصاعدي
-    const pa = (a.salePrice && a.salePrice > 0 ? a.salePrice : a.originalPrice) ?? 0;
-    const pb = (b.salePrice && b.salePrice > 0 ? b.salePrice : b.originalPrice) ?? 0;
-    return pa - pb;
-  });
-}
-
-// يبني قائمة الفلاتر: الأقسام الموجودة في الناف بار + أي قسم عنده منتجات مش موجود
 const NAV_CATEGORY_LABELS: Record<string, string> = {
   "ابل ايفون 18 برو ماكس": "آيفون 18 برو ماكس",
   "ابل ايفون 18 برو": "آيفون 18 برو",
@@ -161,73 +69,22 @@ function getDisplayLabel(cat: string): string {
   return NAV_CATEGORY_LABELS[cat.trim()] ?? cat;
 }
 
-export default function StoreClient({ products, categories }: Props) {
-  const searchParams = useSearchParams();
-  const catParam = searchParams.get("category");
-  const brandParam = searchParams.get("brand");
+export default function StoreClient(props: Props) {
+  const params = useSearchParams();
+  const category = params.get("category")?.trim().toLowerCase();
+  const brand = params.get("brand")?.trim().toLowerCase();
+  const tab = (category && props.filters.find(c => c.name.toLowerCase() === category)?.name)
+    || (brand && props.brands.find(([b])=>b===brand)?.[1]) || ALL;
+  return <StoreResults key={tab} {...props} tab={tab} />;
+}
 
-  const initialTab = useMemo(() => {
-    if (catParam) {
-      const found = products.find((p) => p.category?.trim().toLowerCase() === catParam.trim().toLowerCase());
-      if (found?.category) return found.category.trim();
-    }
-    if (brandParam) {
-      const found = products.find((p) => p.brand?.trim().toLowerCase() === brandParam.trim().toLowerCase());
-      if (found?.category) return found.category.trim();
-    }
-    return ALL;
-  }, [catParam, brandParam, products]);
-
-  const [active, setActive] = useState(initialTab);
-  const [page, setPage] = useState(1);
-  const PER_PAGE = 12;
-
-  useEffect(() => {
-    if (catParam) {
-      const found = products.find((p) => p.category?.trim().toLowerCase() === catParam.trim().toLowerCase());
-      if (found?.category) {
-        setActive(found.category.trim());
-        setPage(1);
-      }
-    } else if (brandParam) {
-      const found = products.find((p) => p.brand?.trim().toLowerCase() === brandParam.trim().toLowerCase());
-      if (found?.category) {
-        setActive(found.category.trim());
-        setPage(1);
-      }
-    }
-  }, [catParam, brandParam, products]);
-
-  // بناء قائمة فلاتر ذكية: كل قسم عنده منتجات، مرتبة حسب CATEGORY_ORDER
-  const filterCategories = useMemo(() => {
-    // استخرج كل قسم موجود في المنتجات
-    const catMap = new Map<string, { count: number; image: string }>();
-    for (const p of products) {
-      const cat = p.category?.trim();
-      if (!cat) continue;
-      const existing = catMap.get(cat);
-      if (existing) {
-        existing.count++;
-      } else {
-        // حاول تلاقي الصورة من categories array
-        const matched = categories.find((c) => c.name.trim() === cat);
-        catMap.set(cat, { count: 1, image: matched?.image ?? "" });
-      }
-    }
-
-    // رتّبها حسب CATEGORY_ORDER
-    return Array.from(catMap.entries())
-      .map(([name, { count, image }]) => ({ name, count, image }))
-      .sort((a, b) => getCategoryPriority(a.name) - getCategoryPriority(b.name));
-  }, [products, categories]);
-
-  const filtered = useMemo(() => {
-    const base = active === ALL ? products : products.filter((p) => p.category?.trim() === active);
-    return sortByNewest(base);
-  }, [products, active]);
-
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+function StoreResults({initial, ids, filters:filterCategories, tab}: Props & {tab:string}) {
+  const [active, setActive] = useState(tab);
+  const [requested, setPage] = useState(1);
+  const filtered = active === ALL ? ids : filterCategories.find(c=>c.name===active)?.indices.map(i=>ids[i]) ?? [];
+  const totalPages = Math.ceil(filtered.length / 12);
+  const page = Math.min(requested,totalPages || 1);
+  const {rows:paged, loading, failed, retry} = useProductPage(initial, filtered, page);
 
   const handleFilter = (name: string) => {
     setActive(name);
@@ -259,7 +116,7 @@ export default function StoreClient({ products, categories }: Props) {
                 color: active === ALL ? "#fff" : "#0889A2",
               }}
             >
-              {products.length}
+              {ids.length}
             </span>
           </button>
 
@@ -317,7 +174,7 @@ export default function StoreClient({ products, categories }: Props) {
       </div>
 
       {/* ── شبكة المنتجات ── */}
-      {paged.length === 0 ? (
+      {loading ? <p role="status">جاري التحميل…</p> : failed ? <button onClick={retry}>إعادة المحاولة</button> : paged.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 gap-4">
           <div className="text-6xl">🛍️</div>
           <p className="font-black text-lg" style={{ color: "#003048" }}>لا توجد منتجات في هذا القسم</p>

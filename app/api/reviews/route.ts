@@ -4,12 +4,12 @@ import { getBackend } from "../admin/_lib";
 export async function GET() {
   try {
     const res = await fetch(`${getBackend()}/api/admin/reviews`, {
-      next: { revalidate: 600, tags: ["reviews"] },
+      next: { revalidate: 604800, tags: ["reviews"] },
     });
     const data = await res.json();
     return NextResponse.json(data, {
       status: res.status,
-      headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1200" },
+      headers: { "Cache-Control": "public, max-age=0, must-revalidate" },
     });
   } catch {
     return NextResponse.json([], { status: 500 });

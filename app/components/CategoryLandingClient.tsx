@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   IoHomeOutline,
@@ -16,10 +16,10 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import ProductCard from "./products/ProductCard";
 import type { Product } from "./products/types";
-import { sortProducts } from "../lib/sortProducts";
+import { useProductPage } from "../lib/useProductPage";
 import AnimatedBackground from "./AnimatedBackground";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
 
 export interface SubCategoryCard {
   slug: string;
@@ -32,8 +32,8 @@ interface Props {
   title: string;
   emoji: string;
   subCategories: SubCategoryCard[];
-  filterFn?: (p: Product) => boolean;
-  initialProducts?: Product[];
+  ids: string[];
+  initialProducts: Product[];
 }
 
 const features = [
@@ -67,37 +67,11 @@ function HeroBg() {
   );
 }
 
-export default function CategoryLandingClient({ title, emoji, subCategories, filterFn, initialProducts }: Props) {
-  const [fallbackProducts, setProducts] = useState<Product[]>([]);
-  const products = initialProducts ?? fallbackProducts;
-  const [loading, setLoading] = useState(!initialProducts);
-  const [page, setPage] = useState(1);
-  const ITEMS_PER_PAGE = 12;
-
-  useEffect(() => {
-    if (initialProducts || !filterFn) return;
-    let active: AbortController | undefined;
-    const load = () => {
-      active?.abort();
-      const controller = new AbortController();
-      active = controller;
-      fetch(API + "/api/products", { signal: controller.signal, cache: "no-store" })
-        .then((r) => r.json())
-        .then((data: Product[]) => {
-          if (!controller.signal.aborted) setProducts(sortProducts(data.filter(filterFn)));
-        })
-        .catch(error => { if (!controller.signal.aborted) console.error(error); })
-        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    };
-    load();
-    window.addEventListener("catalog-updated", load);
-    return () => {
-      active?.abort();
-      window.removeEventListener("catalog-updated", load);
-    };
-  }, [filterFn, initialProducts]);
-
-  const totalPages = Math.ceil(products.length / ITEMS_PER_PAGE);
+export default function CategoryLandingClient({ title, emoji, subCategories, ids, initialProducts }: Props) {
+  const [requested, setPage] = useState(1);
+  const totalPages = Math.ceil(ids.length / 12);
+  const page = Math.min(requested, totalPages || 1);
+  const {rows: products, loading, failed, retry} = useProductPage(initialProducts, ids, page);
 
   return (
     <>
@@ -145,14 +119,14 @@ export default function CategoryLandingClient({ title, emoji, subCategories, fil
                   </h1>
                 </motion.div>
 
-                {!loading && products.length > 0 && (
+                {!loading && ids.length > 0 && (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.4, delay: 0.3 }}
                     className="flex-shrink-0 flex flex-col items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-white/10 bg-white/[.07] backdrop-blur-sm"
                   >
-                    <span className="text-2xl sm:text-3xl font-black text-white">{products.length}</span>
+                    <span className="text-2xl sm:text-3xl font-black text-white">{ids.length}</span>
                     <span className="text-[10px] sm:text-xs text-white/60 font-medium">منتج</span>
                   </motion.div>
                 )}
@@ -236,13 +210,13 @@ export default function CategoryLandingClient({ title, emoji, subCategories, fil
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-white">جميع المنتجات</h2>
-              {!loading && products.length > 0 && (
+              {!loading && ids.length > 0 && (
                 <p className="text-[11px] text-white/50">صفحة {page} من {totalPages || 1}</p>
               )}
             </div>
           </motion.div>
 
-          {loading ? (
+          {failed ? <button onClick={retry}>إعادة المحاولة</button> : loading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 lg:gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="bg-white/10 backdrop-blur-sm rounded-2xl overflow-hidden border border-white/20 shadow-sm">
@@ -255,7 +229,7 @@ export default function CategoryLandingClient({ title, emoji, subCategories, fil
                 </div>
               ))}
             </div>
-          ) : !products.length ? (
+          ) : !ids.length ? (
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -284,7 +258,7 @@ export default function CategoryLandingClient({ title, emoji, subCategories, fil
             <>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3 lg:gap-4">
                 <AnimatePresence mode="wait">
-                  {products.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE).map((p, i) => (
+                  {products.map((p, i) => (
                     <motion.div
                       key={p._id}
                       initial={{ opacity: 0, y: 20 }}

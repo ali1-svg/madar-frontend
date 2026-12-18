@@ -5,7 +5,7 @@ import HomeCategorySections from "./components/HomeCategorySections";
 import CustomerReviews from "./components/CustomerReviews";
 import { getPublicReviews } from "./lib/productsCache";
 
-export const revalidate = 86400; // 24 hours (updated instantly on-demand via admin revalidation)
+export const revalidate = 604800;
 
 async function Reviews() {
   return <CustomerReviews initialReviews={await getPublicReviews()} />;

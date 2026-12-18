@@ -90,7 +90,7 @@ export default function SecretAnalyticsDashboard() {
   const [range, setRange] = useState<string>("2d");
   const [data, setData] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
+  const [autoRefresh, setAutoRefresh] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
   const active = useRef<AbortController | null>(null);

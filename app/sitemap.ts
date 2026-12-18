@@ -1,6 +1,7 @@
+import { getCatalogIndex } from "./lib/productsCache";
 import { MetadataRoute } from "next";
 import { slugConfigs } from "./lib/categoryConfig";
-import { SITE_URL, BACKEND_URL } from "./lib/seo";
+import { SITE_URL } from "./lib/seo";
 
 const staticRoutes = [
   { path: "", priority: 1.0, changeFrequency: "daily" as const },
@@ -35,26 +36,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(),
   }));
 
-  let product_urls: MetadataRoute.Sitemap = [];
-  try {
-    const res = await fetch(`${BACKEND_URL}/api/products`, {
-      next: { revalidate: 86400 },
-      headers: { "Content-Type": "application/json" },
-    });
-    if (res.ok) {
-      const products: { _id: string; updatedAt?: string; createdAt?: string }[] = await res.json();
-      if (Array.isArray(products)) {
-        product_urls = products.map((p) => ({
-          url: `${SITE_URL}/product/${p._id}`,
-          changeFrequency: "daily",
-          priority: 0.8,
-          lastModified: p.updatedAt ? new Date(p.updatedAt) : p.createdAt ? new Date(p.createdAt) : new Date(),
-        }));
-      }
-    }
-  } catch {
-    // skip if backend is unreachable during build
-  }
+  const products = await getCatalogIndex();
+  const product_urls: MetadataRoute.Sitemap = products.map(p => ({
+    url: SITE_URL + "/product/" + p._id,
+    changeFrequency: "daily",
+    priority: 0.8,
+    lastModified: p.updatedAt ? new Date(p.updatedAt) : p.createdAt ? new Date(p.createdAt) : new Date(),
+  }));
 
   return [...static_urls, ...slug_urls, ...product_urls];
 }

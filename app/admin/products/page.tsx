@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import toast from "react-hot-toast";
@@ -44,17 +44,18 @@ function ProductsContent() {
 
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get("page")) || 1);
+  const [currentPage, setCurrentPage] = useState(() => Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1));
   const PAGE_SIZE = 15;
 
   // Search debounce
   useEffect(() => {
+    if (search === debouncedSearch) return;
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
       setCurrentPage(1);
     }, 350);
     return () => clearTimeout(handler);
-  }, [search]);
+  }, [search, debouncedSearch]);
 
   // Fetch categories once
   useEffect(() => {
@@ -66,7 +67,11 @@ function ProductsContent() {
       .catch(() => {});
   }, []);
 
+  const pending = useRef<AbortController | null>(null);
   const fetchProducts = useCallback(async () => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -76,10 +81,12 @@ function ProductsContent() {
       if (selectedCat) params.set("category", selectedCat);
       if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
 
-      const res = await fetch(`/api/admin/products?${params.toString()}`, { credentials: "include" });
+      const res = await fetch(`/api/admin/products?${params.toString()}`, { credentials: "include", signal:controller.signal });
       if (res.ok) {
         const data = await res.json();
+        if (controller.signal.aborted) return;
         if (data && Array.isArray(data.products)) {
+          if (currentPage > (data.totalPages || 1)) setCurrentPage(data.totalPages || 1);
           setProducts(data.products);
           setTotalCount(data.total || 0);
           setTotalPages(data.totalPages || 1);
@@ -90,14 +97,15 @@ function ProductsContent() {
         }
       }
     } catch (err) {
-      console.error("fetchProducts error:", err);
+      if (!controller.signal.aborted) console.error("fetchProducts error:", err);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [currentPage, selectedCat, debouncedSearch]);
 
   useEffect(() => {
     fetchProducts();
+    return () => pending.current?.abort();
   }, [fetchProducts]);
 
   async function confirmDeleteAction() {

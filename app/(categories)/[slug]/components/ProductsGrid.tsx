@@ -9,6 +9,7 @@ import type { Product } from "../../../components/products/types";
 const ITEMS_PER_PAGE = 12;
 
 interface Props {
+  total?: number;
   products: Product[];
   loading: boolean;
   page: number;
@@ -35,15 +36,15 @@ function SkeletonCard() {
 }
 
 export default function ProductsGrid({
-  products,
+  total, products,
   loading,
   page,
   onPageChange,
   emoji = "📦",
   reserveMode = false,
 }: Props) {
-  const totalPages = Math.ceil(products.length / ITEMS_PER_PAGE);
-  const paginated = products.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const totalPages = Math.ceil((total ?? products.length) / ITEMS_PER_PAGE);
+  const paginated = total !== undefined ? products : products.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const goTo = (p: number) => {
     onPageChange(p);

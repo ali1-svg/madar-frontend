@@ -7,7 +7,7 @@ import { getCompanyData } from "../../lib/companyCache";
 import type { Product } from "../../components/products/types";
 import { SITE_URL, DEFAULT_OG_IMAGE, getFullImageUrl, getBreadcrumbJsonLd } from "../../lib/seo";
 
-export const revalidate = 86400; // 24 hours
+export const revalidate = 604800;
 
 // Generate public product pages on demand. Admin writes invalidate the
 // product path and data tags, including after a product is removed.

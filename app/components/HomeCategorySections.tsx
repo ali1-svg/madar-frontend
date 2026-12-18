@@ -1,6 +1,5 @@
 import HomeCategorySection from "./HomeCategorySection";
-import { getHomeProductLists } from "../lib/productsCache";
-import { sortProducts } from "../lib/sortProducts";
+import { getHomeGroups } from "../lib/productsCache";
 import { getPublicCategories, getHomeSettings, getBulkBanners } from "../lib/categoriesCache";
 import { resolveCategoryHref } from "../lib/categoryConfig";
 
@@ -33,14 +32,14 @@ export default async function HomeCategorySections() {
 
   const [bulkBannersMap, categoryProductLists] = await Promise.all([
     getBulkBanners(categoryNames),
-    getPublicCategories().then(all => getHomeProductLists(categoryNames, all)),
+    getHomeGroups(categoryNames),
   ]);
 
   const sectionsData = categories.map(({ name }, i) => ({
     name,
     banners: bulkBannersMap[name] || [],
     // نرتب المنتجات بنفس طريقة صفحة الفئة ثم نأخد أول 4
-    products: sortProducts(categoryProductLists[i] || []).slice(0, 4),
+    products: categoryProductLists[i] || [],
     href: resolveCategoryHref(name),
   }));
 

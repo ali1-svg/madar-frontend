@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CategoryLandingClient from "../../components/CategoryLandingClient";
 import type { SubCategoryCard } from "../../components/CategoryLandingClient";
 import type { Product } from "../../components/products/types";
-import { getAllProducts } from "../../lib/productsCache";
+import { getCatalogIndex, getCards } from "../../lib/productsCache";
 import { sortProducts } from "../../lib/sortProducts";
 import { getCompanyData } from "../../lib/companyCache";
 import { SITE_URL, DEFAULT_OG_IMAGE, getBreadcrumbJsonLd } from "../../lib/seo";
@@ -61,8 +61,9 @@ const filterFn = (p: Product) =>
   false;
 
 export default async function AccessoriesPage() {
-  const allProducts = await getAllProducts();
-  const initialProducts = sortProducts(allProducts.filter(filterFn));
+  const allProducts = await getCatalogIndex();
+  const matches = sortProducts(allProducts.filter(filterFn));
+  const initialProducts = await getCards(matches.slice(0,12));
 
   const breadcrumbs = getBreadcrumbJsonLd([
     { name: "الرئيسية", url: "/" },
@@ -79,7 +80,7 @@ export default async function AccessoriesPage() {
         title="الملحقات والإكسسوارات"
         emoji="🔋"
         subCategories={subCategories}
-        initialProducts={initialProducts}
+        ids={matches.map(p=>p._id)} initialProducts={initialProducts}
       />
     </>
   );

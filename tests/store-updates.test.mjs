@@ -2,8 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { randomBytes } from "node:crypto";
-import { EventEmitter } from "node:events";
 import ts from "typescript";
 
 const require = createRequire(import.meta.url);
@@ -60,129 +58,16 @@ test("unscoped snapshots recover missed edits, malformed and duplicate frames ar
     { products: true, contacts: true, refresh: true });
 });
 
-function mount(path, saved) {
-  const streams = [];
-  let cleanup, count = 0, next = 0;
-  const timers = new Map();
-  const calls = [];
-  const document = Object.assign(new EventTarget(), { hidden: false, querySelector: () => null });
-  class EventSource {
-    constructor(url) {
-      assert.equal(url, "https://backend.example/api/products/updates/stream");
-      streams.push(this);
-    }
-    close() { this.closed = true; }
-  }
-  const window = {
-    EventSource, dispatchEvent: event => calls.push(event.type),
-    clearTimeout: key => timers.delete(key),
-    setTimeout: fn => { timers.set(++next, fn); return next; },
-  };
-  const sessionStorage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
-  const component = load("components/StoreUpdates.tsx", {
-    react: { useRef: current => ({ current }), useEffect: effect => { cleanup = effect(); } },
-    "next/navigation": { usePathname: () => path, useRouter: () => ({ refresh: () => count++ }) },
-    "../lib/storeEvents": events,
-  }, { window, document, EventSource, sessionStorage, process: { env: { NEXT_PUBLIC_API_URL: "https://backend.example/" } } });
-  component.default({ slugs: [] });
-  return {
-    calls, document, stream: streams[0], timers, cleanup, count: () => count, saved: () => saved,
-    send: data => streams[0].onmessage({ data: JSON.stringify(data) }),
-    flush: () => { for (const tick of [...timers.values()]) tick(); },
-  };
-}
-
-test("initial load stays idle, footer-only update skips contact fetch and disconnect cleans up", () => {
-  const tab = mount("/store");
-  tab.send(start);
-  tab.send(start);
-  assert.equal(tab.timers.size, 0);
-  tab.send(footer);
-  tab.flush();
-  assert.equal(tab.count(), 1);
-  assert.deepEqual(tab.calls, []);
-  tab.send({ ...footer, company: "e", scope: undefined });
-  tab.flush();
-  assert.deepEqual(tab.calls, ["company-updated"]);
-  assert.equal(tab.count(), 2);
-  tab.cleanup();
-  assert.equal(tab.stream.closed, true);
+test("mount and admin notifications open no streams or network requests", () => {
+  const globals = {window:{EventSource:()=>assert.fail("stream")},fetch:()=>assert.fail("request")};
+  const Updates = load("components/StoreUpdates.tsx",{},globals).default;
+  const {notifyStore} = load("lib/storeUpdates.ts",{},globals);
+  for(let i=0;i<100;i++) assert.equal(Updates({slugs:[]}),null);
+  notifyStore("products",id);
+  notifyStore("company","footer");
 });
 
-test("burst in a hidden tab becomes one refresh with both changes, no lost revision on reconnect", () => {
-  const tab = mount("/product/" + id);
-  tab.send(start);
-  tab.document.hidden = true;
-  tab.send(edit);
-  tab.send({ products: "f", company: "b", scope: other });
-  tab.send({ products: "f", company: "g" });
-  assert.equal(tab.timers.size, 1);
-  tab.flush();
-  assert.equal(tab.count(), 0);
-  assert.deepEqual(JSON.parse(tab.saved()), start);
-  tab.document.hidden = false;
-  tab.document.dispatchEvent(new Event("visibilitychange"));
-  assert.equal(tab.count(), 1);
-  assert.deepEqual(tab.calls, ["catalog-updated", "company-updated"]);
-  tab.cleanup();
-  const reconnect = mount("/store", tab.saved());
-  reconnect.send({ products: "f", company: "g" });
-  assert.equal(reconnect.timers.size, 0);
-  reconnect.cleanup();
-});
-
-test("real publisher and Express subscriber agree on signed scope, legacy snapshots and validation", async () => {
-  const process = { env: { ADMIN_INTERNAL_TOKEN: randomBytes(32).toString("hex"), BACKEND_URL: "https://backend.example" } };
-  const after = [];
-  const messages = [];
-  const service = {};
-  const runBackend = new Function("module", "require", "process", read("../../madr-backend/routes/storeUpdates.js"));
-  const backend = {};
-  runBackend(backend, require, process);
-  Object.assign(service, backend.exports);
-  const client = Object.assign(new EventEmitter(), {
-    set: () => {}, write: s => { messages.push(JSON.parse(s.split("data: ")[1])); return true; },
-  });
-  const publish = headers => {
-    let status;
-    service.publish({ headers }, {
-      sendStatus: value => { status = value; },
-      status: value => { status = value; return { end() {} }; },
-    });
-    return status;
-  };
-  let signed;
-  const publisher = load("lib/storeUpdates.ts", {
-    "node:crypto": require("node:crypto"), "next/server": { after: fn => after.push(fn) },
-  }, { process, fetch: async (url, { headers }) => {
-    assert.equal(url, "https://backend.example/api/products/updates/publish");
-    signed = headers;
-    return { ok: publish(headers) === 204 };
-  } });
-  try {
-    service.subscribe({}, client);
-    publisher.notifyStore("products", id);
-    assert.equal(messages.length, 1);
-    await after.shift()();
-    assert.equal(messages[1].scope, id);
-    assert.notEqual(messages[1].products, messages[0].products);
-    assert.equal(messages[1].company, messages[0].company);
-    assert.equal(publish({ ...signed, scope: other }), 403);
-    assert.equal(messages.length, 2);
-    publisher.notifyStore("company", "footer");
-    await after.shift()();
-    assert.equal(messages[2].scope, "footer");
-    assert.notEqual(messages[2].company, messages[1].company);
-    assert.equal(messages[2].products, messages[1].products);
-    publisher.notifyStore("company");
-    await after.shift()();
-    assert.equal(messages[3].scope, undefined);
-  } finally {
-    client.emit("close");
-  }
-});
-
-test("failed saves do not invalidate or publish, successful saves invalidate before publishing", async () => {
+test("failed saves leave caches intact and successful company and product saves expire their tags", async () => {
   let ok = false;
   const log = [];
   const imports = {
@@ -207,20 +92,20 @@ test("failed saves do not invalidate or publish, successful saves invalidate bef
   await company.PUT({ json: async () => ({ nameAr: "Test" }) });
   await product.PUT(request, params);
   assert.deepEqual(log, ["company", ["company", "footer"], "company", ["company", undefined],
-    "products", "product-" + id, ["products", id]]);
+    "products", "categories", "product-" + id]);
 });
 
 test("empty recommendations are final, an upstream failure is eligible for retry", async () => {
   let ok = true;
   const cache = load("lib/productsCache.ts", {
-    react: { cache: fn => fn }, "next/cache": { unstable_cache: fn => fn },
+    react: { cache: fn => fn }, "next/cache": { unstable_noStore() {}, unstable_cache: fn => fn }, "./sortProducts":load("lib/sortProducts.ts"),
   }, { process: { env: {} }, fetch: async () => Response.json([], { status: ok ? 200 : 503 }) });
   assert.deepEqual(await cache.getSimilarProducts(id), []);
   ok = false;
   assert.equal(await cache.getSimilarProducts(id), undefined);
 });
 
-test("all ten footer upload, remove and item mutations publish once only after success", async () => {
+test("all ten footer upload, remove and item mutations invalidate only after success", async () => {
   const operations = {
     "footer-file/[key]": ["POST", "DELETE"],
     "footer-image/[key]": ["POST", "DELETE"],
@@ -263,40 +148,35 @@ test("category displays refreshed server props despite preserved component state
     },
     "next/navigation": {},
     "../../lib/categoryConfig": { slugConfigs: { phones: { filters: {} } } },
-    "../../lib/sortProducts": {},
+    "../../lib/useProductPage": {useProductPage: rows=>({rows})},
     "./components/CategoryHero": { default: "header" },
     "./components/ProductsGrid": { default: "section" },
   });
   function render(price) {
     index = 0;
-    const tree = category.default({ slug: "phones", initialProducts: [{ _id: id, price }] });
+    const tree = category.default({ slug: "phones", ids:[id], initialProducts: [{ _id: id, price }] });
     return tree.props.children[1].props.children.props.products[0].price;
   }
   assert.equal(render(120), 120);
   assert.equal(render(100), 100);
 });
 
-test("search issues one fresh query per change and removes listener on unmount", async () => {
-  const window = new EventTarget();
-  let cleanup, requests = 0, results;
+test("search issues bounded requests and cancels on unmount", async () => {
+  let cleanup, request;
   const search = load("search/SearchClient.tsx", {
     "react/jsx-runtime": require("react/jsx-runtime"),
     "next/navigation": { useSearchParams: () => new URLSearchParams("q=phones") },
     "../components/products/ProductCard": { default: "article" },
     react: {
-      useState: initial => [initial, value => { if (Array.isArray(value)) results = value; }],
+      useState: initial => [initial,()=>{}],
       useEffect: effect => { cleanup = effect(); },
     },
-  }, { window, fetch: async () => Response.json([{ price: ++requests }]) });
-  search.default();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(results, [{ price: 1 }]);
-  window.dispatchEvent(new Event("catalog-updated"));
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(results, [{ price: 2 }]);
+  }, {fetch:async(url,init)=>{request={url,init};return Response.json([]);}});
+  const tree=search.default();
+  tree.type(tree.props);
+  assert.match(request.url,/q=phones&page=1&limit=24/);
   cleanup();
-  window.dispatchEvent(new Event("catalog-updated"));
-  assert.equal(requests, 2);
+  assert.equal(request.init.signal.aborted,true);
 });
 
 test("company reads share only in-flight work and a forced update supersedes it", async () => {
@@ -322,25 +202,87 @@ test("company reads share only in-flight work and a forced update supersedes it"
   assert.deepEqual(await changed, { nameAr: "after" });
 });
 
-test("home groups a small catalog in one request and keeps the latest 50 per category", async () => {
-  const rows = Array.from({ length: 56 }, (_, i) => ({ _id: i, category: i === 2 ? "Cases" : "Phones" }));
-  const urls = [];
-  const products = load("lib/productsCache.ts", {
-    react: { cache: fn => fn }, "next/cache": { unstable_cache: fn => fn },
-  }, { process: { env: {} }, fetch: async url => { urls.push(url); return Response.json(rows); } });
-  const [phones, cases] = await products.getHomeProductLists(["phones", "Cases"], [{ count: 55 }, { count: 1 }]);
-  assert.equal(urls.length, 1);
-  assert.deepEqual(phones, rows.filter(row => row.category === "Phones").slice(0, 50));
-  assert.deepEqual(cases, [rows[2]]);
-  await products.getHomeProductLists(["phones", "Cases"], [{ count: 600 }]);
-  assert.match(urls[1], /category=phones&limit=50/);
-  assert.match(urls[2], /category=Cases&limit=50/);
+function storeApi(fetch) {
+  return load("lib/productsCache.ts",{
+    react:{cache:f=>f},"next/cache":{unstable_noStore(){},unstable_cache:f=>f},"./sortProducts":load("lib/sortProducts.ts"),
+  },{process:{env:{}},fetch});
+}
+
+test("home groups 503 rows using two index requests and one batch of 40 cards",async()=>{
+  const rows=Array.from({length:503},(_,i)=>({_id:i.toString(16).padStart(24,"0"),category:"cat"+i%10,originalPrice:504-i,name:"phone"}));
+  const calls=[];
+  const api=storeApi(async(url,init)=>{
+    const params=new URL(url).searchParams;
+    calls.push(params);
+    assert.equal(params.get("fresh"),"1");
+    assert.equal(init.next.revalidate,604800);
+    assert.deepEqual(init.next.tags,["products"]);
+    if(params.get("view")==="index"){
+      const offset=(Number(params.get("page"))-1)*500;
+      return Response.json(rows.slice(offset,offset+500));
+    }
+    return Response.json(params.get("ids").split(",").map(id=>rows.find(p=>p._id===id)));
+  });
+  const groups=await api.getHomeGroups(Array.from({length:10},(_,i)=>"cat"+i));
+  assert.equal(calls.length,3);
+  assert.equal(calls[2].get("ids").split(",").length,40);
+  assert.deepEqual(groups[0].map(p=>p.originalPrice),[14,24,34,44]);
+});
+test("catalog index rejects repeated pages, outages and mismatched batches",async()=>{
+  await assert.rejects(storeApi(async()=>Response.json(Array(500).fill({_id:id}))).getCatalogIndex(),/Inconsistent/);
+  await assert.rejects(storeApi(async()=>new Response(null,{status:503})).getCatalogIndex(),/unavailable/);
+  await assert.rejects(storeApi(async()=>Response.json([{_id:other}])).getCards([{_id:id}]),/Inconsistent/);
+});
+
+test("store order prioritizes newer models and then price",()=>{
+  const {sortByNewest}=load("lib/storeOrder.ts");
+  const products=[{name:"Phone 16",originalPrice:1},{name:"Phone 17",originalPrice:70},{name:"Phone 17",originalPrice:50}];
+  assert.deepEqual(sortByNewest(products).map(p=>p.originalPrice),[50,70,1]);
+});
+test("admin catalog writes expire product and category caches after success only",async()=>{
+  const tags=[];
+  let status=400;
+  const api=load("api/admin/products/[id]/route.ts",{
+    "next/cache":{revalidateTag:t=>tags.push(t),revalidatePath:()=>{}},
+    "next/server":{NextResponse:Response},
+    "../../_lib":{getBackend:()=>"https://example.invalid",forwardCookies:(_,init)=>init},
+    "../../../../lib/productsCache":{PRODUCTS_TAG:"products"},
+  },{fetch:async()=>Response.json({},{status})});
+  const save=()=>api.PUT({json:async()=>({originalPrice:49})},{params:Promise.resolve({id})});
+  await save();assert.deepEqual(tags,[]);
+  status=200;await save();assert.deepEqual(tags,["products","categories","product-"+id]);
+});
+test("banner additions and removal expire the store banners only after success",async()=>{
+  for(const [name,method] of [["add","POST"],["[index]","DELETE"]]){
+    let status=400;
+    const tags=[];
+    const route=load("api/admin/banners/"+name+"/route.ts",{
+      "next/cache":{revalidateTag:t=>tags.push(t)},"next/server":{NextResponse:Response},
+      "../../_lib":{getBackend:()=>"https://example.invalid",forwardCookies:(_,init)=>init},
+    },{fetch:async()=>Response.json({},{status})});
+    const save=()=>route[method]({},{params:Promise.resolve({index:"0"})});
+    await save();assert.deepEqual(tags,[]);
+    status=200;await save();assert.deepEqual(tags,["banners"]);
+  }
+});
+test("page one uses server cards and cancels superseded page loads",()=>{
+  const calls=[];
+  let cleanup;
+  const hook=load("lib/useProductPage.ts",{
+    react:{useState:v=>[v,()=>{}],useEffect:fn=>{cleanup=fn();}},
+  },{fetch:async(url,opts)=>{calls.push(opts.signal);return Response.json([]);}});
+  const rows=Array.from({length:13},(_,i)=>({_id:String(i)}));
+  const first=rows.slice(0,12),ids=rows.map(p=>p._id);
+  assert.equal(hook.useProductPage(first,ids,1).rows.length,12);
+  assert.equal(calls.length,0);
+  hook.useProductPage(first,ids,2);cleanup();
+  assert.equal(calls[0].aborted,true);
 });
 
 test("catalog metadata retries outages and reuses the same successful banner set across different sort orders", async () => {
   let requests = 0;
   const cache = load("lib/categoriesCache.ts", {
-    react: { cache: fn => fn }, "next/cache": { unstable_cache: fn => {
+    react: { cache: fn => fn }, "next/cache": { unstable_noStore() {}, unstable_cache: fn => {
       const saved = new Map();
       return async key => {
         if (!saved.has(key)) saved.set(key, await fn(key));
@@ -380,4 +322,31 @@ test("visitor analytics uses host location when available and preserves fallback
   assert.equal(calls[0]["cf-ipcountry"], "EG");
   assert.equal(calls[0]["cf-ipcity"], "Cairo");
   assert.equal(calls[1]["cf-ipcountry"], "SA");
+});
+
+test("product requests keep a failed company read out of the page cache and retry",async()=>{
+  let reads=0, bypass=0;
+  const client=load("lib/companyCache.ts",{
+    react:{cache:f=>f},"next/cache":{
+      unstable_cache:(fn,keys,opts)=>{assert.equal(opts.revalidate,2592000);assert.deepEqual(opts.tags,["company"]);return fn;},
+      unstable_noStore:()=>bypass++,
+    },
+  },{process:{env:{}},fetch:async()=>++reads===1?new Response(null,{status:503}):Response.json({nameAr:"updated"})});
+  assert.deepEqual(await client.getCompanyData(),{});
+  assert.equal(bypass,1);
+  assert.deepEqual(await client.getCompanyData(),{nameAr:"updated"});
+});
+test("product requests bypass per-instance snapshots while keeping tagged pages cached",async()=>{
+  const calls=[];
+  const route=load("api/products/route.ts",{"next/server":{NextResponse:Response}},{
+    process:{env:{}},fetch:async (url,init)=>{calls.push([new URL(url),init]);return Response.json([]);}
+  });
+  const get=query=>route.GET({nextUrl:new URL("https://example.invalid/?"+query)});
+  await get("view=cards&ids="+id);
+  assert.equal(calls[0][1].next.revalidate,604800);
+  assert.equal(calls[0][0].searchParams.get("fresh"),"1");
+  await get("q=phone&page=1&limit=24");
+  assert.equal(calls[1][1].cache,"no-store");
+  assert.equal((await get("view=cards&ids=bad")).status,400);
+  assert.equal(calls.length,2);
 });

@@ -1,11 +1,12 @@
+import { unstable_noStore } from "next/cache";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import StoreBannerSlider from "../components/StoreBannerSlider";
 import StoreClient from "../components/StoreClient";
-import { getAllProducts } from "../lib/productsCache";
+import { getCatalogIndex, getCards } from "../lib/productsCache";
 import { sortProducts } from "../lib/sortProducts";
 import { getPublicCategories, getHomeSettings } from "../lib/categoriesCache";
-import type { Product } from "../components/products/types";
+import { getCategoryPriority, sortByNewest } from "../lib/storeOrder";
 import { SITE_URL, BACKEND_URL, DEFAULT_OG_IMAGE, getBreadcrumbJsonLd } from "../lib/seo";
 
 export const metadata: Metadata = {
@@ -67,28 +68,47 @@ async function getCategories(): Promise<(Category & { href: string })[]> {
 
 async function getStoreBanners(): Promise<string[]> {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/admin/banners`, { next: { revalidate: 86400 } });
-    if (!res.ok) return PLACEHOLDER_BANNERS;
+    const res = await fetch(`${BACKEND_URL}/api/admin/banners`, { next: { revalidate: 604800, tags: ["banners"] } });
+    if (!res.ok) throw new Error("Banners unavailable");
     const data = await res.json();
     const urls: string[] = Array.isArray(data)
       ? data.filter((b: { active?: boolean; url?: string }) => b.active && b.url).map((b: { url: string }) => b.url)
       : [];
     return urls.length ? urls : PLACEHOLDER_BANNERS;
   } catch {
+    unstable_noStore();
     return PLACEHOLDER_BANNERS;
   }
 }
 
-export const revalidate = 86400; // 24 hours (updated instantly on-demand via tags)
+export const revalidate = 604800;
 
 export default async function StorePage() {
   const [products, categories, banners] = await Promise.all([
-    getAllProducts() as Promise<Product[]>,
+    getCatalogIndex(),
     getCategories(),
     getStoreBanners(),
   ]);
 
   const sorted = sortProducts(products);
+  const brands = new Map<string,string>();
+  for (const p of sorted) {
+    const brand = p.brand?.trim().toLowerCase();
+    if (brand && !brands.has(brand)) brands.set(brand, p.category?.trim() ?? "");
+  }
+  const ordered = sortByNewest(sorted);
+  const groups = new Map<string,number[]>();
+  ordered.forEach((p,i) => {
+    const category = p.category?.trim();
+    if (!category) return;
+    const indices = groups.get(category) ?? [];
+    indices.push(i);
+    groups.set(category, indices);
+  });
+  const filters = Array.from(groups, ([name, indices]) => ({
+    name, indices, count:indices.length, image:categories.find(c=>c.name.trim()===name)?.image ?? "",
+  })).sort((a,b) => getCategoryPriority(a.name)-getCategoryPriority(b.name));
+  const initial = await getCards(ordered.slice(0,12));
 
   const breadcrumbs = getBreadcrumbJsonLd([
     { name: "الرئيسية", url: "/" },
@@ -128,7 +148,7 @@ export default async function StorePage() {
 
         {/* ── المنتجات + الفلتر ── */}
         <Suspense fallback={<div className="min-h-[400px]" />}>
-          <StoreClient products={sorted} categories={categories} />
+          <StoreClient initial={initial} ids={ordered.map(p=>p._id)} filters={filters} brands={Array.from(brands)} />
         </Suspense>
 
       </main>

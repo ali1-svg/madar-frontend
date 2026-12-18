@@ -69,7 +69,7 @@ export default function CustomerReviews({ initialReviews }: { initialReviews?: R
   }, [reviews.length, motionPaused, expanded, showForm]);
 
   useEffect(() => {
-    if (initialReviews !== undefined) return;
+    if (initialReviews !== undefined) { setReviews(initialReviews); setLoading(false); return; }
     const controller = new AbortController();
     fetch("/api/reviews", { signal: controller.signal })
       .then(async (response) => {

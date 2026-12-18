@@ -1,4 +1,3 @@
-import { notifyStore } from "@/app/lib/storeUpdates";
 import { NextRequest, NextResponse } from "next/server";
 import { getBackend, forwardCookies } from "../../_lib";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -27,17 +26,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   );
   const data = await res.json();
   if (res.ok) {
-    try {
-      revalidateTag(PRODUCTS_TAG);
-      revalidateTag(`product-${id}`);
-
-      revalidatePath("/");
-      revalidatePath("/store");
-      revalidatePath(`/product/${id}`);
-      notifyStore("products", id);
-    } catch (e) {
-      console.error("Revalidation error:", e);
-    }
+    revalidateTag(PRODUCTS_TAG);
+    revalidateTag("categories");
+    revalidateTag(`product-${id}`);
+    revalidatePath(`/product/${id}`);
   }
   return NextResponse.json(data, { status: res.status });
 }
@@ -48,17 +40,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const text = await res.text();
   const data = text ? JSON.parse(text) : {};
   if (res.ok) {
-    try {
-      revalidateTag(PRODUCTS_TAG);
-      revalidateTag(`product-${id}`);
-
-      revalidatePath("/");
-      revalidatePath("/store");
-      revalidatePath(`/product/${id}`);
-      notifyStore("products", id);
-    } catch (e) {
-      console.error("Revalidation error:", e);
-    }
+    revalidateTag(PRODUCTS_TAG);
+    revalidateTag("categories");
+    revalidateTag(`product-${id}`);
+    revalidatePath(`/product/${id}`);
   }
   return NextResponse.json(data, { status: res.status });
 }

@@ -1,12 +1,13 @@
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { slugConfigs, filterProducts } from "../../lib/categoryConfig";
-import { getAllProducts } from "../../lib/productsCache";
+import { getCatalogIndex, getCards } from "../../lib/productsCache";
 import { sortProducts } from "../../lib/sortProducts";
 import CategoryPageClient from "./CategoryPageClient";
 import { getCompanyData } from "../../lib/companyCache";
 import { SITE_URL, DEFAULT_OG_IMAGE, getFullImageUrl, getBreadcrumbJsonLd } from "../../lib/seo";
 
-export const revalidate = 86400; // 24 hours (updated instantly on-demand via tags)
+export const revalidate = 604800;
 
 export function generateStaticParams() {
   return Object.keys(slugConfigs).map((slug) => ({ slug }));
@@ -14,6 +15,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  if (!Object.prototype.hasOwnProperty.call(slugConfigs, slug)) notFound();
   const config = slugConfigs[slug];
   const company = await getCompanyData();
 
@@ -60,9 +62,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function CategorySlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (!Object.prototype.hasOwnProperty.call(slugConfigs, slug)) notFound();
   const config = slugConfigs[slug];
-  const allProducts = await getAllProducts();
-  const initialProducts = sortProducts(filterProducts(allProducts, slug));
+  const allProducts = await getCatalogIndex();
+  const matches = sortProducts(filterProducts(allProducts, slug));
+  const initialProducts = await getCards(matches.slice(0,12));
 
   const label = config?.label ?? slug;
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
@@ -77,7 +81,7 @@ export default async function CategorySlugPage({ params }: { params: Promise<{ s
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <CategoryPageClient slug={slug} initialProducts={initialProducts} />
+      <CategoryPageClient key={slug} ids={matches.map(p => p._id)} slug={slug} initialProducts={initialProducts} />
     </>
   );
 }

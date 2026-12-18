@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     }));
     const data = await res.json();
     if (res.ok) {
-      try { revalidateTag("reviews"); } catch {}
+      revalidateTag("reviews");
     }
     return NextResponse.json(data, { status: res.status });
   } catch {
