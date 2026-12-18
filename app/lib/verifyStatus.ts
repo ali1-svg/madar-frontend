@@ -53,7 +53,6 @@ export async function fetchVerifyStatus(orderId: string): Promise<VerifyStatus> 
   const backendUrl = getBackendUrl();
   const urls = [
     backendUrl,
-    "https://madr-backend-production.up.railway.app",
   ].filter(Boolean);
 
   for (const bUrl of urls) {
