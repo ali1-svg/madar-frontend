@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/api";
 
-type SubCat = { name: string; category: string; count: number; _id?: string };
+type SubCat = { name: string; category: string; count: number; productType?: string; _id?: string };
 type Settings = { category: string; subCategory: string; showInHome: boolean; order: number };
 
 const TrashIcon = () => (
@@ -61,7 +61,7 @@ export default function SubCategoriesPage() {
   }, [fetchData]);
 
   const allSubCategories = useMemo(() => {
-    return Array.from(new Set(items.map((i) => i.name).filter(Boolean)));
+    return Array.from(new Set(items.map((i) => i.productType || i.name).filter(Boolean)));
   }, [items]);
 
   const visibleCount = useMemo(() => {
@@ -151,12 +151,13 @@ export default function SubCategoriesPage() {
   async function handleOrderChange(cat: SubCat, order: number, previousOrder: number) {
     if (order === previousOrder) return; // Prevent redundant requests
     try {
-      await apiFetch("/api/admin/sub-categories/settings/order", {
+      const res = await apiFetch("/api/admin/sub-categories/settings/order", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ category: cat.category, subCategory: cat.name, order }),
       });
+      if (!res.ok) throw new Error("Order update failed");
       setSettings((prev) => {
         const exists = prev.find((s) => s.category === cat.category && s.subCategory === cat.name);
         if (exists) {
@@ -182,7 +183,7 @@ export default function SubCategoriesPage() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          oldName: editItem.name,
+          oldName: editItem.productType || editItem.name,
           oldCategory: editItem.category,
           newName: editName.trim(),
           newCategory: editCategory.trim(),
@@ -348,7 +349,7 @@ export default function SubCategoriesPage() {
                           <button
                             onClick={() => {
                               setEditItem(cat);
-                              setEditName(cat.name);
+                              setEditName(cat.productType || cat.name);
                               setEditCategory(cat.category || cat.name);
                             }}
                             className="text-blue-500 hover:text-blue-700 p-1"
@@ -473,6 +474,7 @@ export default function SubCategoriesPage() {
                 <label className="block text-xs sm:text-sm text-gray-600 mb-1">النوع (التصنيف الفرعي)</label>
                 <input
                   type="text"
+                  disabled={!editItem.count}
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   list="subcat-suggestions"

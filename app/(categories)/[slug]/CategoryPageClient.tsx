@@ -10,9 +10,10 @@ import ProductsGrid from "./components/ProductsGrid";
 
 export default function CategoryPageClient({
   slug,
-  ids, initialProducts,
+  ids, initialProducts, heroImages = [],
 }: {
   slug: string;
+  heroImages?: string[];
   ids: string[];
   initialProducts: Product[];
 }) {
@@ -26,8 +27,6 @@ export default function CategoryPageClient({
   const label       = config?.label       ?? slug;
   const parentLabel = config?.parentLabel ?? "";
   const parentHref  = config?.parentHref  ?? "/";
-  // الصور المخصصة يدوياً من categoryConfig
-  const heroImages  = (config?.heroImages ?? []).filter(Boolean);
 
   return (
     <main className="min-h-screen" style={{ background: "#FAFCFE" }} dir="rtl">

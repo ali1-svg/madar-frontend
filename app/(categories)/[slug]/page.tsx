@@ -1,3 +1,4 @@
+import { getBulkBanners } from "../../lib/categoriesCache";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { slugConfigs, filterProducts } from "../../lib/categoryConfig";
@@ -66,7 +67,18 @@ export default async function CategorySlugPage({ params }: { params: Promise<{ s
   const config = slugConfigs[slug];
   const allProducts = await getCatalogIndex();
   const matches = sortProducts(filterProducts(allProducts, slug));
-  const initialProducts = await getCards(matches.slice(0,12));
+  const names = Array.from(new Set([
+    ...matches.map(p => p.category?.trim()).filter((name): name is string => !!name),
+    ...(config.filters.category ? [config.filters.category.trim()] : []),
+    ...(config.filters.categories ?? []),
+  ]));
+  const [initialProducts, banners] = await Promise.all([
+    getCards(matches.slice(0, 12)), getBulkBanners(names),
+  ]);
+  const configured = names.filter(name => Object.hasOwn(banners, name));
+  const heroImages = configured.length
+    ? Array.from(new Set(configured.flatMap(name => banners[name])))
+    : config.heroImages;
 
   const label = config?.label ?? slug;
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
@@ -81,7 +93,7 @@ export default async function CategorySlugPage({ params }: { params: Promise<{ s
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <CategoryPageClient key={slug} ids={matches.map(p => p._id)} slug={slug} initialProducts={initialProducts} />
+      <CategoryPageClient key={slug} heroImages={heroImages} ids={matches.map(p => p._id)} slug={slug} initialProducts={initialProducts} />
     </>
   );
 }

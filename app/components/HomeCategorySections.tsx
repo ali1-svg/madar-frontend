@@ -1,28 +1,7 @@
 import HomeCategorySection from "./HomeCategorySection";
 import { getHomeGroups } from "../lib/productsCache";
-import { getPublicCategories, getHomeSettings, getBulkBanners } from "../lib/categoriesCache";
+import { getHomeCategories, getBulkBanners } from "../lib/categoriesCache";
 import { resolveCategoryHref } from "../lib/categoryConfig";
-
-async function getHomeCategories(): Promise<{ name: string; order: number }[]> {
-  try {
-    const [allCats, settings] = await Promise.all([
-      getPublicCategories(),
-      getHomeSettings(),
-    ]);
-
-    const visibleMap = new Map(
-      settings.filter((s) => s.showInHome).map((s) => [s.category, s.order])
-    );
-    if (!visibleMap.size) return allCats.map((c, i) => ({ name: c.name, order: i }));
-
-    return allCats
-      .filter((c) => visibleMap.has(c.name))
-      .map((c) => ({ name: c.name, order: visibleMap.get(c.name) ?? 0 }))
-      .sort((a, b) => a.order - b.order);
-  } catch {
-    return [];
-  }
-}
 
 export default async function HomeCategorySections() {
   const categories = await getHomeCategories();

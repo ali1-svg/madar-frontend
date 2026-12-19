@@ -328,7 +328,7 @@ test("product requests keep a failed company read out of the page cache and retr
   let reads=0, bypass=0;
   const client=load("lib/companyCache.ts",{
     react:{cache:f=>f},"next/cache":{
-      unstable_cache:(fn,keys,opts)=>{assert.equal(opts.revalidate,2592000);assert.deepEqual(opts.tags,["company"]);return fn;},
+      unstable_cache:(fn,keys,opts)=>{assert.equal(opts.revalidate,600);assert.deepEqual(opts.tags,["company"]);return fn;},
       unstable_noStore:()=>bypass++,
     },
   },{process:{env:{}},fetch:async()=>++reads===1?new Response(null,{status:503}):Response.json({nameAr:"updated"})});
@@ -349,4 +349,111 @@ test("product requests bypass per-instance snapshots while keeping tagged pages 
   assert.equal(calls[1][1].cache,"no-store");
   assert.equal((await get("view=cards&ids=bad")).status,400);
   assert.equal(calls.length,2);
+});
+
+test("a successful footer edit is visible on the first new read and failures keep the prior data", async () => {
+  let link = "before", ok = false, reads = 0;
+  const cache = new Map();
+  const next = {
+    unstable_noStore: () => assert.fail("unexpected read failure"),
+    unstable_cache: (fn, _, opts) => async () => {
+      const tag = opts.tags[0];
+      if (!cache.has(tag)) cache.set(tag, await fn());
+      return cache.get(tag);
+    },
+    revalidateTag: key => cache.delete(key),
+  };
+  const company = load("lib/companyCache.ts", { react: { cache: f => f }, "next/cache": next }, {
+    fetch: async (url, init) => {
+      assert.equal(init.cache, "no-store");
+      assert.ok(new URL(url).searchParams.has("readAt"));
+      reads++;
+      return Response.json({ footerItems: [{ link }] });
+    },
+  });
+  const admin = load("api/admin/company/route.ts", {
+    "@/app/lib/storeUpdates": { notifyStore() {} }, "next/cache": next,
+    "next/server": { NextResponse: Response }, "../../../lib/companyCache": company,
+    "../_lib": { getBackend: () => "https://backend.example", forwardCookies: (_, init) => init },
+  }, { fetch: async (_, init) => {
+    if (ok) link = JSON.parse(init.body).footerItems[0].link;
+    return Response.json({}, { status: ok ? 200 : 400 });
+  }});
+  const save = () => admin.PUT({ json: async () => ({ footerItems: [{ link: "after" }] }) });
+  const current = async () => (await company.getCompanyData()).footerItems[0].link;
+  assert.equal(await current(), "before");
+  await save();
+  assert.equal(await current(), "before");
+  assert.equal(reads, 1);
+  ok = true;
+  await save();
+  assert.equal(await current(), "after");
+  assert.equal(reads, 2);
+});
+
+test("homepage uses admin order and limit and does not restore hidden sections", async () => {
+  let settings = [{ category: "A", order: 2, showInHome: true }, { category: "B", order: 1, showInHome: true }];
+  const client = load("lib/categoriesCache.ts", {
+    react: { cache: fn => fn }, "next/cache": { unstable_cache: fn => fn, unstable_noStore: () => assert.fail("read failed") },
+  }, { fetch: async url => {
+    const u = new URL(url);
+    assert.equal(u.searchParams.get("fresh"), "1");
+    if (u.pathname.endsWith("/max")) return Response.json({ max: 1 });
+    if (u.pathname.endsWith("/home-settings")) return Response.json(settings);
+    return Response.json([{ name: "A" }, { name: "B " }]);
+  }});
+  assert.deepEqual(await client.getHomeCategories(), [{ name: "B " }]);
+  settings = settings.map(s => ({ ...s, showInHome: false }));
+  assert.deepEqual(await client.getHomeCategories(), []);
+});
+
+test("category and review handlers expire their storefront data only after success", async () => {
+  const group = ["products", "categories", "home-settings", "category-banners"];
+  const proxy = { getBackend: () => "https://backend.example", forwardCookies: (_, init) => init };
+  for (const [route, method, expected] of [
+    ["sub-categories", "POST", group], ["sub-categories/rename", "PUT", group],
+    ["main-categories/rename", "PUT", group], ["sub-categories/remove", "DELETE", group],
+    ["sub-categories/settings/order", "PATCH", ["home-settings", "categories"]],
+    ["sub-categories/settings/toggle", "PATCH", ["home-settings", "categories"]],
+    ["sub-categories/settings/image", "POST", ["home-settings", "categories"]],
+    ["sub-categories/max", "PATCH", ["home-settings"]],
+    ["category-banners/[category]/toggle/[index]", "PATCH", ["category-banners"]],
+    ["reviews/admin-add", "POST", ["reviews"]], ["reviews/[id]", "PUT", ["reviews"]],
+    ["reviews/[id]/toggle", "PATCH", ["reviews"]], ["reviews/[id]", "DELETE", ["reviews"]],
+  ]) {
+    const expired = [];
+    let ok = false;
+    const handler = load("api/admin/" + route + "/route.ts", {
+      "next/cache": { revalidateTag: t => expired.push(t), revalidatePath() {} },
+      "next/server": { NextResponse: Response },
+      "@/app/lib/categoriesCache": { CATEGORIES_TAG: "categories", SETTINGS_TAG: "home-settings" },
+      "../_lib": proxy, "../../_lib": proxy, "../../../_lib": proxy, "../../../../_lib": proxy, "@/app/api/admin/_lib": proxy,
+    }, { fetch: async () => Response.json({}, { status: ok ? 200 : 409 }) });
+    const call = () => handler[method]({ json: async () => ({}), formData: async () => new FormData() },
+      { params: Promise.resolve({ id, index: "0", category: "A" }) });
+    await call();
+    assert.deepEqual(expired, [], route);
+    ok = true;
+    await call();
+    for (const tag of expected) assert.ok(expired.includes(tag), route + " " + tag);
+  }
+});
+
+test("footer item deletion forwards the index before the asset type", async () => {
+  for (const kind of ["image", "file"]) {
+    let url;
+    const handler = load("api/admin/company/footer-items/" + kind + "/[index]/route.ts", {
+      "@/app/lib/storeUpdates": { notifyStore() {} },
+      "@/app/lib/companyCache": { COMPANY_TAG: "company" },
+      "@/app/api/admin/_lib": { getBackend: () => "https://backend.example", forwardCookies: (_, init) => init },
+      "next/cache": { revalidateTag() {} },
+      "next/server": { NextResponse: Response },
+    }, { fetch: async (input, init) => {
+      url = input;
+      assert.equal(init.method, "DELETE");
+      return Response.json({});
+    } });
+    await handler.DELETE({}, { params: Promise.resolve({ index: "2" }) });
+    assert.equal(url, "https://backend.example/api/admin/company/footer-items/2/" + kind);
+  }
 });

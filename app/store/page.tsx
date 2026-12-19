@@ -68,13 +68,13 @@ async function getCategories(): Promise<(Category & { href: string })[]> {
 
 async function getStoreBanners(): Promise<string[]> {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/admin/banners`, { next: { revalidate: 604800, tags: ["banners"] } });
+    const res = await fetch(`${BACKEND_URL}/api/admin/banners?fresh=1`, { next: { revalidate: 604800, tags: ["banners"] } });
     if (!res.ok) throw new Error("Banners unavailable");
     const data = await res.json();
     const urls: string[] = Array.isArray(data)
       ? data.filter((b: { active?: boolean; url?: string }) => b.active && b.url).map((b: { url: string }) => b.url)
       : [];
-    return urls.length ? urls : PLACEHOLDER_BANNERS;
+    return Array.isArray(data) && data.some(b => b.url) ? urls : PLACEHOLDER_BANNERS;
   } catch {
     unstable_noStore();
     return PLACEHOLDER_BANNERS;
@@ -124,7 +124,7 @@ export default async function StorePage() {
       <main className="min-h-screen bg-white" dir="rtl">
 
         {/* ── Banner Slider ── */}
-        <StoreBannerSlider images={banners} />
+        {banners.length > 0 && <StoreBannerSlider images={banners} />}
 
         {/* ── رأس الصفحة ── */}
         <div className="w-full px-4 sm:px-8 lg:px-12 pt-4 pb-2">

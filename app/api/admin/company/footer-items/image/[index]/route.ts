@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ind
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ index: string }> }) {
   const { index } = await params;
-  const res = await fetch(`${getBackend()}/api/admin/company/footer-items/image/${index}`, forwardCookies(req, { method: "DELETE" }));
+  const res = await fetch(`${getBackend()}/api/admin/company/footer-items/${index}/image`, forwardCookies(req, { method: "DELETE" }));
   const data = await res.json();
   if (res.ok) {
     revalidateTag(COMPANY_TAG);

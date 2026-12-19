@@ -1,32 +1,12 @@
 import Link from "next/link";
 import CategorySlider from "./CategorySlider";
-import { getPublicCategories, getHomeSettings } from "../lib/categoriesCache";
+import { getHomeCategories } from "../lib/categoriesCache";
 import { resolveCategoryHref } from "../lib/categoryConfig";
 
 type Category = { name: string; count: number; image: string; href: string };
 
-async function getCategories(): Promise<Category[]> {
-  try {
-    const [allCats, settings] = await Promise.all([
-      getPublicCategories(),
-      getHomeSettings(),
-    ]);
-
-    const visibleMap = new Map(
-      settings.filter((s) => s.showInHome).map((s) => [s.category, s.order])
-    );
-
-    const sorted = (visibleMap.size ? allCats.filter((c) => visibleMap.has(c.name)) : allCats)
-      .sort((a, b) => (visibleMap.get(a.name) ?? 0) - (visibleMap.get(b.name) ?? 0));
-
-    return sorted.map((c) => ({ ...c, href: resolveCategoryHref(c.name) }));
-  } catch {
-    return [];
-  }
-}
-
 export default async function ShopByCategory() {
-  const categories = await getCategories();
+  const categories: Category[] = (await getHomeCategories()).map(c => ({ ...c, href: resolveCategoryHref(c.name) }));
   if (!categories.length) return null;
 
   return (

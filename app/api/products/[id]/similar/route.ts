@@ -8,7 +8,9 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const res = await fetch(`${BACKEND}/api/products/${id}/similar${req.nextUrl.search}`, {
+    const query = new URLSearchParams(req.nextUrl.searchParams);
+    query.set("fresh", "1");
+    const res = await fetch(`${BACKEND}/api/products/${id}/similar?${query}`, {
       next: { revalidate: 86400, tags: ["products"] },
     });
     if (!res.ok) {
@@ -16,7 +18,7 @@ export async function GET(
       return NextResponse.json([], { status: res.status });
     }
     const headers = {
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "private, no-store",
       "Content-Type": "application/json",
     };
     // Older backends still require JSON validation.

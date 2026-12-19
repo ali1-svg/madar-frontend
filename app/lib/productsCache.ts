@@ -127,11 +127,11 @@ export const getSimilarProducts = cache(
 );
 
 const loadReviews = unstable_cache(async () => {
-  const res = await fetch(`${BACKEND}/api/admin/reviews`, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+  const res = await fetch(`${BACKEND}/api/admin/reviews?fresh=1`, { cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error("Reviews unavailable");
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error("Invalid reviews response");
   return data;
-}, ["public-reviews-v2"], { tags: [REVIEWS_TAG], revalidate: 604800 });
+}, ["public-reviews-v3"], { tags: [REVIEWS_TAG], revalidate: 604800 });
 
 export const getPublicReviews = cache(async () => loadReviews().catch(() => { unstable_noStore(); return undefined; }));

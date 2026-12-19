@@ -4,7 +4,7 @@ import { getBackend, forwardCookies } from "../../_lib";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ category: string }> }) {
   const { category } = await params;
   const res = await fetch(
-    `${getBackend()}/api/admin/category-banners/${encodeURIComponent(category)}`,
+    `${getBackend()}/api/admin/category-banners/${encodeURIComponent(category)}?fresh=1`,
     forwardCookies(req, { cache: "no-store" })
   );
   const data = await res.json();

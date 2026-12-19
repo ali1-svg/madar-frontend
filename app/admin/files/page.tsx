@@ -81,8 +81,11 @@ export default function FilesPage() {
   }
 
   const loadData = useCallback(() => {
-    fetch(`/api/admin/company`, { credentials: "include" })
-      .then((r) => r.json())
+    fetch(`/api/admin/company`, { credentials: "include", cache: "no-store" })
+      .then((r) => {
+        if (!r.ok) throw new Error("Company data unavailable");
+        return r.json();
+      })
       .then((d) => {
         const normalize = (item: Partial<FooterItem>): FooterItem => ({
           _id: (item as FooterItem)._id,

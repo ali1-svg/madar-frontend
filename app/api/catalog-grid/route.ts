@@ -1,10 +1,11 @@
 import { getAllProducts } from "../../lib/productsCache";
 import { getBulkBanners, getHomeSettings, getHomeLimit } from "../../lib/categoriesCache";
 
-export const dynamic = "force-static";
-export const revalidate = 604800;
+import { connection } from "next/server";
 
 export async function GET() {
+  // Cache tagged data only. An HTTP cache could outlive an admin edit.
+  await connection();
   const [products, settings, max] = await Promise.all([
     getAllProducts(),
     getHomeSettings(),
@@ -12,5 +13,5 @@ export async function GET() {
   ]);
   const names = Array.from(new Set<string>(products.map(p => p.category).filter((name): name is string => !!name)));
   const banners = await getBulkBanners(names);
-  return Response.json({ products, settings, max, banners });
+  return Response.json({ products, settings, max, banners }, { headers: { "Cache-Control": "private, no-store" } });
 }
