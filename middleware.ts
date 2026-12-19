@@ -38,13 +38,21 @@ async function isValidAdminToken(token: string | undefined): Promise<boolean> {
   }
 }
 
+function adminRedirect(req: NextRequest, path: "/admin/login" | "/admin/dashboard") {
+  // Behind nginx, req.url can point to the internal Next.js listener.
+  const origin = process.env.NODE_ENV === "production"
+    ? process.env.ADMIN_SITE_URL || "https://madaar-tech.com"
+    : req.url;
+  return NextResponse.redirect(new URL(path, origin));
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const token = req.cookies.get("admin_token")?.value;
   const isValid = await isValidAdminToken(token);
 
   if (pathname.startsWith("/admin") && pathname !== "/admin/login" && !isValid) {
-    const response = NextResponse.redirect(new URL("/admin/login", req.url));
+    const response = adminRedirect(req, "/admin/login");
     if (token) {
       response.cookies.delete("admin_token");
     }
@@ -52,7 +60,7 @@ export async function middleware(req: NextRequest) {
   }
 
   if (pathname === "/admin/login" && isValid) {
-    return NextResponse.redirect(new URL("/admin/dashboard", req.url));
+    return adminRedirect(req, "/admin/dashboard");
   }
 
   return NextResponse.next();
