@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 };
 
 const PLACEHOLDER_BANNERS = [
-  "https://res.cloudinary.com/dllmx2yf3/image/upload/v1790388387/ChatGPT_Image_Sep_26_2026_05_04_15_AM_1_wmoiw3.webp"
+  "https://res.cloudinary.com/i32cd8bb/image/upload/v1797647344/Store%20banners/Store/ChatGPT_Image_Sep_26_2026_05_04_15_AM_1_wmoiw3.webp"
 ];
 
 type Category = { name: string; count: number; image: string };

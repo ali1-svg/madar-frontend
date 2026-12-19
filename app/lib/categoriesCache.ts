@@ -25,7 +25,7 @@ async function readList<T>(path: string): Promise<T[]> {
 
 const loadCategories = unstable_cache(
   () => readList<PublicCategory>("sub-categories/public"),
-  ["public-categories-v2"], { tags: [CATEGORIES_TAG], revalidate: 604800 }
+  ["public-categories-v3"], { tags: [CATEGORIES_TAG], revalidate: 604800 }
 );
 const loadSettings = unstable_cache(
   () => readList<HomeSetting>("sub-categories/home-settings"),
@@ -42,7 +42,7 @@ const loadBanners = unstable_cache(async (names: string): Promise<Banners> => {
   const data = await readPublicData("category-banners-bulk?categories=" + encodeURIComponent(names));
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid banners");
   return data;
-}, ["bulk-category-banners-v2"], { tags: [CATEGORY_BANNERS_TAG], revalidate: 604800 });
+}, ["bulk-category-banners-v3"], { tags: [CATEGORY_BANNERS_TAG], revalidate: 604800 });
 
 export const getPublicCategories = cache(async (): Promise<PublicCategory[]> => loadCategories().catch(() => { unstable_noStore(); return []; }));
 export const getHomeSettings = cache(async (): Promise<HomeSetting[]> => loadSettings().catch(() => { unstable_noStore(); return []; }));

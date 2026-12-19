@@ -5,10 +5,10 @@ import { getBackend, forwardCookies } from "../_lib";
 import { COMPANY_TAG } from "../../../lib/companyCache";
 
 export async function GET(req: NextRequest) {
-  const res = await fetch(`${getBackend()}/api/admin/company`, forwardCookies(req, {}));
+  const res = await fetch(`${getBackend()}/api/admin/company?readAt=${Date.now()}`, forwardCookies(req, { cache: "no-store" }));
   if (!res.ok) return NextResponse.json({ error: "Backend unavailable" }, { status: res.status });
   const data = await res.json();
-  return NextResponse.json(data, { status: res.status });
+  return NextResponse.json(data, { status: res.status, headers: { "Cache-Control": "private, no-store" } });
 }
 
 const footerFields = new Set([

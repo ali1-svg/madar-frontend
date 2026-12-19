@@ -73,7 +73,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ابل ايفون 16 برو ماكس",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790395503/ChatGPT_Image_Sep_26_2026_07_03_56_AM_ryg8k1.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647339/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_03_56_AM_ryg8k1.webp"],
 
     filters: { category: "ابل ايفون 16 برو ماكس" },
   },
@@ -81,7 +81,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ايفون 16 برو",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790395597/ChatGPT_Image_Sep_26_2026_07_05_52_AM_cnclyr.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647340/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_05_52_AM_cnclyr.webp"],
 
     filters: { category: "ايفون 16 برو" },
   },
@@ -89,7 +89,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ايفون 16 بلس",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790395698/ChatGPT_Image_Sep_26_2026_07_07_36_AM_mjvrwm.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647340/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_07_36_AM_mjvrwm.webp"],
 
     filters: { brand: "Apple", nameIncludes: ["iphone 16 plus", "ايفون 16 بلس", "آيفون 16 بلس"] },
   },
@@ -97,14 +97,14 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ايفون 16 عادي",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790396215/ChatGPT_Image_Sep_26_2026_07_15_56_AM_vtyiom.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647340/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_15_56_AM_vtyiom.webp"],
     filters: { category: "ايفون 16" },
   },
   "iphone-17-pro-max": {
     label: "أبل آيفون 17 برو ماكس",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790393968/ChatGPT_Image_Sep_26_2026_06_35_11_AM_bnfx0c.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647340/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_06_35_11_AM_bnfx0c.webp"],
 
     filters: { category: "أبل آيفون 17 برو ماكس" },
   },
@@ -112,14 +112,14 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "أبل آيفون 17 برو",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790394204/ChatGPT_Image_Sep_26_2026_06_41_27_AM_omipgs.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647341/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_06_41_27_AM_omipgs.webp"],
     filters: { category: "ابل ايفون 17 برو" },
   },
   "iphone-17": {
     label: "أبل آيفون 17 عادي",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790395209/ChatGPT_Image_Sep_26_2026_06_59_48_AM_qwac8k.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647341/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_06_59_48_AM_qwac8k.webp"],
 
     filters: { category: "أبل ايفون 17" },
   },
@@ -127,7 +127,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "أبل آيفون 17 Air",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790395065/ChatGPT_Image_Sep_26_2026_06_57_16_AM_rie7zk.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647341/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_06_57_16_AM_rie7zk.webp"],
 
     filters: { category: "ابل ايفون 17 اير" },
   },
@@ -135,7 +135,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "أبل آيفون 18",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-    heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790390257/ChatGPT_Image_Sep_26_2026_05_36_55_AM_ymv3ck.webp"],
+    heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647341/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_05_36_55_AM_ymv3ck.webp"],
 
     filters: { category: "ابل ايفون 18" },
   },
@@ -143,14 +143,14 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "آيفون 18 برو ماكس",
     parentLabel: "آيفون 18",
     parentHref: "/store",
-    heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790390257/ChatGPT_Image_Sep_26_2026_05_36_55_AM_ymv3ck.webp"],
+    heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647341/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_05_36_55_AM_ymv3ck.webp"],
     filters: { category: "ابل ايفون 18 برو ماكس" },
   },
   "iphone-18-pro": {
     label: "آيفون 18 برو",
     parentLabel: "آيفون 18",
     parentHref: "/store",
-    heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790391124/ChatGPT_Image_Sep_26_2026_05_40_18_AM_fqib1q.webp"],
+    heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_05_40_18_AM_fqib1q.webp"],
 
     filters: { category: "ابل ايفون 18 برو " },
   },
@@ -158,7 +158,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "آيفون 18 دو",
     parentLabel: "آيفون 18",
     parentHref: "/store",
-    heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790392798/ChatGPT_Image_Sep_26_2026_06_19_04_AM_rxhim4.webp"],
+    heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_06_19_04_AM_rxhim4.webp"],
     filters: { category: "ابل ايفون 18 دو" },
   },
   "apple-only": {
@@ -189,14 +189,14 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "سامسونج جالكسي اس 25 الترا",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: [" https://res.cloudinary.com/dllmx2yf3/image/upload/v1790396501/ChatGPT_Image_Sep_26_2026_07_20_57_AM_ntzni8.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_20_57_AM_ntzni8.webp"],
     filters: { category: "سامسونج جالاكسي S25" },
   },
   "samsung-s26-ultra": {
     label: "سامسونج جالكسي اس 26 الترا",
     parentLabel: "الهواتف الذكية",
     parentHref: "/store",
-        heroImages: [" https://res.cloudinary.com/dllmx2yf3/image/upload/v1790396376/ChatGPT_Image_Sep_26_2026_07_18_09_AM_eq2kj0.webp"],
+        heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_18_09_AM_eq2kj0.webp"],
 
     filters: { category: "سامسونج جالاكسي S26" },
   },
@@ -206,7 +206,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "آبل ووتش SE",
     parentLabel: "ساعات ابل",
     parentHref: "/apple-watches",
-                heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790396923/ChatGPT_Image_Sep_26_2026_07_27_56_AM_mjmlpc.webp"],
+                heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_27_56_AM_mjmlpc.webp"],
 
     filters: { category: "ساعات ابل" },
   },
@@ -217,7 +217,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     parentLabel: "الساعات الذكية",
     parentHref: "/smart-watches",
     filters: { category: "ساعات ذكية" },
-            heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790396923/ChatGPT_Image_Sep_26_2026_07_27_56_AM_mjmlpc.webp"],
+            heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_27_56_AM_mjmlpc.webp"],
   },
 
   // ─── Audio ─────────────────────────────────────────────────
@@ -225,7 +225,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "أجهزة صوت وسماعات",
     parentLabel: "الصوتيات والسماعات",
     parentHref: "/store",
-    heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397864/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
+    heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
     filters: {
       categories: ["سماعات", "صوتيات", "مكبرات", "audio", "headphone", "airpod", "speaker", "earbuds"],
     },
@@ -234,7 +234,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "سماعات أبل",
     parentLabel: "أجهزة صوت و سماعات",
     parentHref: "/audio",
-            heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397864/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
+            heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
 
     filters: { category: "سماعات ابل" },
   },
@@ -242,14 +242,14 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "سماعات سبيكر",
     parentLabel: "أجهزة صوت و سماعات",
     parentHref: "/audio",
-    heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397864/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
+    heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
     filters: { category: "speaker" },
   },
   "samsung-buds": {
     label: "سماعات متنوعة",
     parentLabel: "أجهزة صوت و سماعات",
     parentHref: "/audio",
-                heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397864/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
+                heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647342/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_43_27_AM_vvfcxe.webp"],
 
     filters: { category: "earbuds" },
   },
@@ -259,7 +259,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "أجهزة بلاي ستيشن وملحقاتها",
     parentLabel: "بلايستيشن والألعاب",
     parentHref: "/store",
-    heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397372/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
+    heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
     filters: {
       categories: ["ps5", "ps4", "xbox", "controller", "gaming-accessories", "بلايستيشن", "سوني", "أجهزة بلاي ستيشن", "gaming"],
     },
@@ -268,7 +268,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "بلاي ستيشن 5",
     parentLabel: "أجهزة بلاي ستيشن",
     parentHref: "/playstation",
-            heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397372/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
+            heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
 
     filters: { category: "ps5" },
   },
@@ -276,7 +276,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "بلاي ستيشن 4",
     parentLabel: "أجهزة بلاي ستيشن",
     parentHref: "/playstation",
-                heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397372/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
+                heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
 
     filters: { category: "ps4" },
   },
@@ -284,7 +284,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "أكس بوكس ون",
     parentLabel: "أجهزة بلاي ستيشن",
     parentHref: "/playstation",
-                heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397372/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
+                heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
 
     filters: { category: "xbox" },
   },
@@ -292,7 +292,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "يد تحكم",
     parentLabel: "أجهزة بلاي ستيشن",
     parentHref: "/playstation",
-                heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397372/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
+                heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
 
     filters: { category: "controller" },
   },
@@ -300,7 +300,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ملحقات بلاي ستيشن",
     parentLabel: "أجهزة بلاي ستيشن",
     parentHref: "/playstation",
-                heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397372/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
+                heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
 
     filters: { category: "gaming-accessories" },
   },
@@ -308,7 +308,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ملحقات بلاي ستيشن",
     parentLabel: "أجهزة بلاي ستيشن",
     parentHref: "/playstation",
-                heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397372/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
+                heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_35_28_AM_biweba.webp"],
 
     filters: { category: "gaming-accessories" },
   },
@@ -318,7 +318,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "لابتوبات أبل",
     parentLabel: "لابتوبات وشاشات",
     parentHref: "/laptops",
-            heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397875/ChatGPT_Image_Sep_26_2026_07_41_47_AM-2_z9wvd8.webp"],
+            heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_41_47_AM-2_z9wvd8.webp"],
 
     filters: { category: "laptop" },
   },
@@ -326,7 +326,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ماك بوك اير",
     parentLabel: "لابتوبات وشاشات",
     parentHref: "/laptops",
-            heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790397875/ChatGPT_Image_Sep_26_2026_07_41_47_AM-2_z9wvd8.webp"],
+            heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_41_47_AM-2_z9wvd8.webp"],
 
     filters: { brand: "Apple", nameIncludes: ["macbook air", "ماك بوك اير", "ماك بوك إير"] },
   },
@@ -342,7 +342,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "أبل",
     parentLabel: "الاجهزة اللوحية ايبادات",
     parentHref: "/tablets",
-            heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790398336/ChatGPT_Image_Sep_26_2026_07_51_44_AM_shwdew.webp"],
+            heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_51_44_AM_shwdew.webp"],
 
     filters: { category: "tablet" },
   },
@@ -350,7 +350,7 @@ export const slugConfigs: Record<string, SlugConfig> = {
     label: "ايبادات ابل",
     parentLabel: "الاجهزة اللوحية ايبادات",
     parentHref: "/tablets",
-            heroImages: ["https://res.cloudinary.com/dllmx2yf3/image/upload/v1790398336/ChatGPT_Image_Sep_26_2026_07_51_44_AM_shwdew.webp"],
+            heroImages: ["https://res.cloudinary.com/i32cd8bb/image/upload/v1797647343/Store%20banners/Categories/ChatGPT_Image_Sep_26_2026_07_51_44_AM_shwdew.webp"],
 
     filters: { brand: "Apple", category: "tablet" },
   },
